@@ -15,6 +15,7 @@ if [[ ! -f "$BENCH_SRC/precision_mode.h" ]]; then
   exit 1
 fi
 
+python3 "$HERE/apply_layout_patches.py"
 python3 "$HERE/apply_bench_filter.py" "$BENCH_SRC"
 if [[ -d "$HERE/src" ]]; then
   cp -f "$HERE/src/"*.cxx "$BENCH_SRC/"
@@ -55,6 +56,15 @@ mkdir -p "$BENCH_BUILD"
   -DCMAKE_CXX_FLAGS="$FLAGS" \
   -DCMAKE_EXE_LINKER_FLAGS="$LDFLAGS" \
   -DITK_DIR="$ITK_DIR"
+
+# Patched headers are pulled in with -isystem, so a timestamp change does not
+# rebuild these two suites unless the objects are removed.
+if [[ -d "$BENCH_BUILD" ]]; then
+  find "$BENCH_BUILD" -type f \( \
+    -name 'precision_remain_bench.cxx.o' -o \
+    -name 'precision_fill_missing_bench.cxx.o' \
+  \) -delete
+fi
 
 "$CMAKE" --build "$BENCH_BUILD" -- -j"$(nproc)"
 echo BENCH_OK

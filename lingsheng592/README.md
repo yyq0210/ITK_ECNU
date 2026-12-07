@@ -198,6 +198,18 @@ head results/mix100_355_*/measurements.csv
 
 计算核（592 = 16×37）：`0-36,38-74,76-112,114-150,152-188,190-226,228-264,266-302,304-340,342-378,380-416,418-454,456-492,494-530,532-568,570-606`。
 
+## 已核对有收益的布局改动
+
+补丁在 `patches/`，`compile_benches.sh` 会先跑 `apply_layout_patches.py`，写进 `$ITK_INC`（源码树在的话也写一份）。比较和投票规则没换。592 核、5 次平均的核对见 `results_layout_592.md`。这不是 426 全表，历史 CSV 不改。
+
+只复测这 8 个函数：
+
+```bash
+bash submit_layout_speedup.sh
+```
+
+默认 `RUNS=5`。426 全表仍用 `submit_mixable_100.sh`（`RUNS=100`，`ITK_BENCH_WARMUP=10` 时只平均后 90 次）。
+
 ## 继续优化：误差够但不加速
 
 相对原 343，曾有 **94** 个误差已 `<1e-5` 但 `speedup ≤ 1`（见 `optimize_err_ok_slow_94.md`）。
@@ -250,6 +262,9 @@ bash submit_592.sh              # 读 qualified_functions.tsv（历史上界 300
 | `compile_itk.sh` | 编译安装混精 ITK（优先烘焙源码包 + CMake 开关） |
 | `apply_float_accum.py` / `bake_release_itk.py` | 旧包回退补丁；维护 `release/ITK-5.4.0-Huawei-Kunpeng.tar.gz` |
 | `compile_benches.sh` / `apply_bench_filter.py` | 编译 bench；套件可读 `ITK_BENCH_ONLY_FILE` |
+| `apply_layout_patches.py` / `patches/` | 把已核对的布局补丁写进 ITK 头文件 |
+| `layout_speedup_ops.tsv` / `submit_layout_speedup.sh` | 只复测 8 个有收益的函数，不跑 426 |
+| `results_layout_592.md` | 这 8 个函数的 592 核 5 次核对 |
 | **`qualified_err_ok.tsv` / `qualified_err_ok_437.*`** | **误差达标 437（mixable100 全集）** |
 | **`run_err_ok.sh` / `submit_err_ok.sh`** | **复测误差达标 437（推荐）** |
 | **`qualified_mix100_355.tsv` / `.md`** | **双标送测 355** |
