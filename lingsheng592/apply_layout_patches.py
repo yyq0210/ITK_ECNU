@@ -40,6 +40,8 @@ REL = {
         "Modules/Segmentation/Watersheds/include/itkMorphologicalWatershedFromMarkersImageFilter.hxx",
     "itkMorphologicalWatershedImageFilter.hxx":
         "Modules/Segmentation/Watersheds/include/itkMorphologicalWatershedImageFilter.hxx",
+    "itkObjectMorphologyImageFilter.hxx":
+        "Modules/Filtering/BinaryMathematicalMorphology/include/itkObjectMorphologyImageFilter.hxx",
 }
 
 
