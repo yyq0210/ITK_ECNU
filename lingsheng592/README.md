@@ -4,8 +4,8 @@
 
 - 分支：[`lingsheng-592-qualified`](https://github.com/yyq0210/ITK_ECNU/tree/lingsheng-592-qualified)
 - 改源码 ITK 5.4.0：[`lingsheng-itk-5.4-592`](https://github.com/yyq0210/ITK_ECNU/tree/lingsheng-itk-5.4-592)
-- **双标送测口径：355 个函数**（`qualified_mix100_355.tsv`）
-- **误差达标复测口径：437 个函数**（`qualified_err_ok.tsv` / `qualified_err_ok_437.tsv`）——在 mixable100 的 468 个可混精函数中，凡可判定且 `max_abs < 1e-5` 全部纳入（含原双标 355 + 误差过但加速比未过的 82）
+- **最终测试：426 个混合精度函数**（`mixable_candidates.tsv`，入口 `bash submit_mixable_100.sh`）
+- 355、437 是早先的名单，保留作记录，不再当作验收口径
 
 不要用鲲鹏脚本当本分支验收流程。不要在登录节点直接跑计算节点脚本。
 
@@ -20,10 +20,9 @@
 
 | 口径 | 数量 | 说明 |
 | --- | ---: | --- |
-| **误差达标复测** | **437** | mixable100×100 中误差达标全集；入口 `bash submit_err_ok.sh`；名单 `qualified_err_ok.tsv` |
-| **双标送测** | **355** | mixable100 双标 343 + Hausdorff float 累加净增 12；入口 `bash submit_mix100_355.sh` |
-| 基线 343 | 343 | 作业 1960127（`qualified_mix100_343.*` / `submit_mix100_343.sh`，备查） |
-| **全量重测（剔除整数型/两边同型）** | **426** | 原 mixable100 可跑 468，去掉 42 个不是 float 对 double 的函数；名单 `mixable_candidates.tsv` |
+| **最终测试** | **426** | 原可混精 468 去掉 42 个不是 float 对 double 的函数。名单 `mixable_candidates.tsv`，入口 `bash submit_mixable_100.sh`。目标是这 426 里双标越来越多 |
+| 旧误差名单 | 437 | 只要求误差，备查。`qualified_err_ok.tsv` |
+| 旧双标名单 | 355 | 备查，不再作为验收。`qualified_mix100_355.tsv` |
 
 全表 584 行见 `mixed_precision_lingsheng592.csv`（471 已测混精，113 不能做）。盘点说明见 `interface_status_584.md`。
 
@@ -38,11 +37,11 @@
 
 这 42 个里，19 个曾写在双标 355、42 个曾写在误差达标 437。那两份名单保留为当时的测量记录。当前全量重测只跑 426，不再把这 42 个算进 float 对 double 的加速比。
 
-历史多轮浮动结果（作业 1859213，五轮、内层约 1～3 次）见文末「历史口径」；**新验收以 355 为准**。
+历史多轮浮动结果（作业 1859213，五轮、内层约 1～3 次）见文末「历史口径」。**最终验收只看 426。**
 
 ## 其他使用者：推荐测试流程
 
-目标：在灵昇上复测 **误差达标 437**（推荐）或 **双标 355**。
+目标：在灵昇上测完 **426** 个混合精度函数。双标是 `max_abs < 1e-5` 且 `speedup > 1`。优化只为让这 426 里双标变多，不改 355 名单。
 
 ### 0. 前置
 
@@ -63,13 +62,10 @@ cd lingsheng592
 
 若目录不是 git 仓库，从 GitHub 同步本目录文件即可，重点保证存在：
 
-- `qualified_err_ok.tsv`（437）与/或 `qualified_mix100_355.tsv`（355）
-- `run_err_ok.sh` / `submit_err_ok.sh`（误差达标）
-- `run_mix100_355.sh` / `submit_mix100_355.sh`（双标）
-- `env.sh`（按本机路径改 `YYQ` / `ROOT`）
+- `mixable_candidates.tsv` 与 `submit_mixable_100.sh`（最终 426）
 - `prepare_final.sh`、`compile_itk.sh`、`compile_benches.sh`
+- `env.sh`（按本机路径改 `YYQ` / `ROOT`）
 - `patches/` 与 `apply_layout_patches.py`（Hough、Anchor、测地、形态学分水岭；编译时写入安装树）
-- 名单：`mixable_candidates.tsv`（426）、`qualified_err_ok.tsv`（437）、`qualified_mix100_355.tsv`（355）
 
 ### 2. 确认数据与安装树
 
@@ -120,7 +116,15 @@ bash compile_benches.sh
 
 ### 4. 提交
 
-#### 4a. 误差达标 437（推荐，含未加速项）
+最终只交这一条。默认 100 次，丢掉前 10 次，只平均后 90 次。结果在 `results/mixable100_<时间戳>/`。
+
+```bash
+bash submit_mixable_100.sh
+```
+
+登录节点不要直接跑 `run_mixable_100.sh`。一次只交一个 592 核作业。
+
+#### 4a. 旧名单（不作为验收）
 
 ```bash
 bash submit_err_ok.sh
@@ -133,7 +137,7 @@ RUNS=100 RESULTS="$PWD/results/errok_r100" bash submit_err_ok.sh
 - 默认结果：`results/err_ok_<时间戳>/`
 - 名单：`qualified_err_ok.tsv`（437 = mixable100 误差达标全集）
 
-#### 4b. 双标 355（正式双标送测复测）
+#### 4b. 旧双标 355（只留记录）
 
 ```bash
 # 默认：RUNS=1，结果写到 results/mix100_355_<时间戳>/
@@ -210,9 +214,9 @@ head results/mix100_355_*/measurements.csv
 
 ## 已核对有收益的布局改动
 
-比较和投票规则没换。补丁在 `patches/`，由 `prepare_final.sh` 写进安装树。592 核、5 次平均的核对见 `results_layout_592.md`。历史 426 CSV 和 355 名单不改。
+比较和投票规则没换。补丁在 `patches/`，由 `prepare_final.sh` 写进安装树。592 核、5 次平均的核对见 `results_layout_592.md`。旧的 426 测量表不改。
 
-这 8 个函数已经在全表名单里：426（`submit_mixable_100.sh`）和误差达标 437（`submit_err_ok.sh`）都会跑到它们。形态学分水岭本来就在双标 355 里。Hough、四个 Anchor、两个测地原先加速比不到 1，所以不在 355 里；5 次核对里已经大于 1，要并进双标名单需要再按 355 的 100 次口径重测，这里没有改那份名单。
+这 8 个函数都在 `mixable_candidates.tsv` 里，明天的 426 全表会测到。5 次核对里加速比已经大于 1、误差是 0。全表 100 次的新双标个数，要等这次作业跑完才能算。
 
 只想单独看这 8 个、不跑全表：
 
@@ -220,7 +224,7 @@ head results/mix100_355_*/measurements.csv
 bash submit_layout_speedup.sh
 ```
 
-默认 `RUNS=5`。全表仍是上面的三个 submit。
+默认 `RUNS=5`。最终全表用 `bash submit_mixable_100.sh`。
 
 ## 继续优化：误差够但不加速
 
@@ -286,9 +290,9 @@ bash submit_592.sh              # 读 qualified_functions.tsv（历史上界 300
 | `merge_hausdorff_qualify.py` | 343 + Hausdorff 波净增 → 355 |
 | `qualified_mix100_343.tsv` / `.md` | 基线 343（备查） |
 | `run_mix100_343.sh` / `submit_mix100_343.sh` | 只测 343（备查） |
-| `mixable_candidates.tsv` | 全量重测 426（原 468 去掉整数型/两边同型） |
+| `mixable_candidates.tsv` | 最终测试 426 |
 | `integer_functions.tsv` | 剔除的 42 个：34 个整数型，8 个两边同型 |
-| `run_mixable_100.sh` / `submit_mixable_100.sh` | 全量 426，一轮×100；`ITK_BENCH_WARMUP` 丢掉前 N 次 |
+| `run_mixable_100.sh` / `submit_mixable_100.sh` | 提交 426。默认 100 次，丢掉前 10 次 |
 | `qualified_functions.tsv` | 历史上界 300 |
 | `run_qualified.sh` / `submit_592.sh` | 历史 300 复测 |
 | `stable_every_round_217.*` | 历史五轮交集 217 |
