@@ -67,7 +67,9 @@ cd lingsheng592
 - `run_err_ok.sh` / `submit_err_ok.sh`（误差达标）
 - `run_mix100_355.sh` / `submit_mix100_355.sh`（双标）
 - `env.sh`（按本机路径改 `YYQ` / `ROOT`）
-- 需含 Hausdorff float 累加补丁的 ITK 安装树（见 `apply_float_accum.py`）
+- `prepare_final.sh`、`compile_itk.sh`、`compile_benches.sh`
+- `patches/` 与 `apply_layout_patches.py`（Hough、Anchor、测地、形态学分水岭；编译时写入安装树）
+- 名单：`mixable_candidates.tsv`（426）、`qualified_err_ok.tsv`（437）、`qualified_mix100_355.tsv`（355）
 
 ### 2. 确认数据与安装树
 
@@ -96,9 +98,17 @@ python3 test/scripts/prepare_data.py
 
 ```bash
 cd .../lingsheng592
-bash build_pinpreload.sh    # 生成 $YYQ/pinpreload.so
-bash compile_itk.sh         # 解压烘焙源码包 + CMake 开混精开关；已安装则很快退出
-bash compile_benches.sh     # 编译 precision_*_bench，套件支持 ITK_BENCH_ONLY_FILE
+bash prepare_final.sh
+```
+
+这一条会做三件事：生成 `pinpreload.so`，编译或刷新 ITK（已装好则只刷新头文件），再编译全部 `precision_*_bench`。布局补丁在 `compile_itk.sh` 和 `compile_benches.sh` 里都会写入 `$ITK_INC`。`remain` 和 `fill_missing` 的目标文件会删掉重编，否则 `-isystem` 头文件改了也不会进二进制。
+
+拆开跑也可以：
+
+```bash
+bash build_pinpreload.sh
+bash compile_itk.sh
+bash compile_benches.sh
 ```
 
 约束：
@@ -200,15 +210,17 @@ head results/mix100_355_*/measurements.csv
 
 ## 已核对有收益的布局改动
 
-补丁在 `patches/`，`compile_benches.sh` 会先跑 `apply_layout_patches.py`，写进 `$ITK_INC`（源码树在的话也写一份）。比较和投票规则没换。592 核、5 次平均的核对见 `results_layout_592.md`。这不是 426 全表，历史 CSV 不改。
+比较和投票规则没换。补丁在 `patches/`，由 `prepare_final.sh` 写进安装树。592 核、5 次平均的核对见 `results_layout_592.md`。历史 426 CSV 和 355 名单不改。
 
-只复测这 8 个函数：
+这 8 个函数已经在全表名单里：426（`submit_mixable_100.sh`）和误差达标 437（`submit_err_ok.sh`）都会跑到它们。形态学分水岭本来就在双标 355 里。Hough、四个 Anchor、两个测地原先加速比不到 1，所以不在 355 里；5 次核对里已经大于 1，要并进双标名单需要再按 355 的 100 次口径重测，这里没有改那份名单。
+
+只想单独看这 8 个、不跑全表：
 
 ```bash
 bash submit_layout_speedup.sh
 ```
 
-默认 `RUNS=5`。426 全表仍用 `submit_mixable_100.sh`（`RUNS=100`，`ITK_BENCH_WARMUP=10` 时只平均后 90 次）。
+默认 `RUNS=5`。全表仍是上面的三个 submit。
 
 ## 继续优化：误差够但不加速
 
@@ -259,11 +271,12 @@ bash submit_592.sh              # 读 qualified_functions.tsv（历史上界 300
 | --- | --- |
 | `env.sh` | 路径与线程；换机器只改这里 |
 | `build_pinpreload.sh` / `pinpreload.c` | 每线程绑到 592 计算核 |
-| `compile_itk.sh` | 编译安装混精 ITK（优先烘焙源码包 + CMake 开关） |
+| `prepare_final.sh` | 登录节点一条命令：绑核库 + ITK + 全部 bench |
+| `compile_itk.sh` | 编译安装混精 ITK，并写入布局头文件 |
 | `apply_float_accum.py` / `bake_release_itk.py` | 旧包回退补丁；维护 `release/ITK-5.4.0-Huawei-Kunpeng.tar.gz` |
-| `compile_benches.sh` / `apply_bench_filter.py` | 编译 bench；套件可读 `ITK_BENCH_ONLY_FILE` |
-| `apply_layout_patches.py` / `patches/` | 把已核对的布局补丁写进 ITK 头文件 |
-| `layout_speedup_ops.tsv` / `submit_layout_speedup.sh` | 只复测 8 个有收益的函数，不跑 426 |
+| `compile_benches.sh` / `apply_bench_filter.py` | 编译全部 bench；套件可读 `ITK_BENCH_ONLY_FILE` |
+| `apply_layout_patches.py` / `patches/` | Hough、Anchor、测地、重建、形态学分水岭头文件 |
+| `layout_speedup_ops.tsv` / `submit_layout_speedup.sh` | 可选：只跑这 8 个，不替代全表 |
 | `results_layout_592.md` | 这 8 个函数的 592 核 5 次核对 |
 | **`qualified_err_ok.tsv` / `qualified_err_ok_437.*`** | **误差达标 437（mixable100 全集）** |
 | **`run_err_ok.sh` / `submit_err_ok.sh`** | **复测误差达标 437（推荐）** |

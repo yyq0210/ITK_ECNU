@@ -58,12 +58,10 @@ mkdir -p "$BENCH_BUILD"
   -DITK_DIR="$ITK_DIR"
 
 # Patched headers are pulled in with -isystem, so a timestamp change does not
-# rebuild these two suites unless the objects are removed.
+# rebuild a suite unless its object is removed. Drop every bench object so the
+# full 426/437/355 run is compiled against the headers just written.
 if [[ -d "$BENCH_BUILD" ]]; then
-  find "$BENCH_BUILD" -type f \( \
-    -name 'precision_remain_bench.cxx.o' -o \
-    -name 'precision_fill_missing_bench.cxx.o' \
-  \) -delete
+  find "$BENCH_BUILD" -type f -name 'precision_*.cxx.o' -delete
 fi
 
 "$CMAKE" --build "$BENCH_BUILD" -- -j"$(nproc)"

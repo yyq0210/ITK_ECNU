@@ -44,25 +44,29 @@ REL = {
 
 
 def main():
-    if not INC.is_dir():
-        print("ITK_INC missing: %s" % INC, file=sys.stderr)
-        return 1
     n = 0
+    wrote = 0
     for name, rel in REL.items():
         src = PATCHES / name
         if not src.is_file():
             print("patch missing: %s" % src, file=sys.stderr)
             return 1
         text = src.read_text(encoding="utf-8")
-        dest = INC / name
-        dest.write_text(text, encoding="utf-8")
-        print("install", dest)
+        n += 1
+        if INC.is_dir():
+            dest = INC / name
+            dest.write_text(text, encoding="utf-8")
+            print("install", dest)
+            wrote += 1
         if SRC is not None:
             tree = SRC / rel
             if tree.parent.is_dir():
                 tree.write_text(text, encoding="utf-8")
                 print("source", tree)
-        n += 1
+                wrote += 1
+    if wrote == 0:
+        print("nowhere to write patches (ITK_INC=%s ITK_SRC=%s)" % (INC, SRC), file=sys.stderr)
+        return 1
     print("LAYOUT_PATCHES %d" % n)
     return 0
 

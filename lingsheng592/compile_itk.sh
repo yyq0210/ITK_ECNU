@@ -26,7 +26,14 @@ install_current() {
     && grep -q 'ITK_ACCUMULATION_TYPE' "$haus"
 }
 
+# Header-only layout changes. Safe when the install tree already matches the
+# float-accumulation build: refresh headers and leave the binaries alone.
+apply_layout() {
+  python3 "$HERE/apply_layout_patches.py"
+}
+
 if [[ "${ITK_FORCE_REBUILD:-0}" != "1" ]] && install_current; then
+  apply_layout
   echo "ALREADY_CURRENT $ITK_INSTALL"
   exit 0
 fi
@@ -48,8 +55,9 @@ if [[ ! -f "$ITK_SRC/CMakeLists.txt" ]]; then
 fi
 
 export ITK_SRC ITK_INC ITK_BUILD
+apply_layout
 if source_baked; then
-  echo "SOURCE_BAKED $ITK_SRC (no external patch)"
+  echo "SOURCE_BAKED $ITK_SRC (float accumulation already in the tarball; layout headers applied separately)"
 else
   echo "SOURCE_NEEDS_PATCH $ITK_SRC — applying apply_float_accum.py (legacy tarball fallback)"
   python3 "$HERE/apply_float_accum.py"
@@ -113,8 +121,11 @@ else
   python3 "$HERE/apply_float_accum.py"
 fi
 
+apply_layout
 test -f "$ITK_INC/itkConfigure.h"
 grep -q 'ITK_USE_FLOAT_ACCUMULATION_FOR_FLOAT_PIXELS' "$ITK_INC/itkConfigure.h"
 grep -q 'ITK_ACCUMULATION_TYPE' "$ITK_INC/itkMeanImageFilter.h"
 grep -q 'ITK_ACCUMULATION_TYPE' "$ITK_INC/itkDirectedHausdorffDistanceImageFilter.h"
+test -f "$ITK_INC/itkHoughTransform2DCirclesImageFilter.hxx"
+test -f "$ITK_INC/itkMorphologicalWatershedImageFilter.hxx"
 echo COMPILE_ITK_OK
