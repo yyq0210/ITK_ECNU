@@ -42,6 +42,14 @@ REL = {
         "Modules/Segmentation/Watersheds/include/itkMorphologicalWatershedImageFilter.hxx",
     "itkObjectMorphologyImageFilter.hxx":
         "Modules/Filtering/BinaryMathematicalMorphology/include/itkObjectMorphologyImageFilter.hxx",
+    "itkDirectedHausdorffDistanceImageFilter.hxx":
+        "Modules/Filtering/DistanceMap/include/itkDirectedHausdorffDistanceImageFilter.hxx",
+    "itkContourDirectedMeanDistanceImageFilter.hxx":
+        "Modules/Filtering/DistanceMap/include/itkContourDirectedMeanDistanceImageFilter.hxx",
+    "itkWienerDeconvolutionImageFilter.h":
+        "Modules/Filtering/Deconvolution/include/itkWienerDeconvolutionImageFilter.h",
+    "itkRichardsonLucyDeconvolutionImageFilter.h":
+        "Modules/Filtering/Deconvolution/include/itkRichardsonLucyDeconvolutionImageFilter.h",
 }
 
 
